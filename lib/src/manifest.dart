@@ -98,6 +98,8 @@ class PromoCampaign {
   static PromoCampaign? tryParse(Map<String, dynamic> j) {
     final id = j['id'];
     if (id is! String || id.trim().isEmpty) return null;
+    // 관리 페이지에서 끈 배너. 지우지 않고 보관만 한다.
+    if (j['enabled'] == false) return null;
     final images = _httpsMap(j['image']);
     final links = _httpsMap(j['link']);
     if (images.isEmpty || links.isEmpty) return null;

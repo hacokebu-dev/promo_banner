@@ -23,7 +23,7 @@ dependencies:
   promo_banner:
     git:
       url: https://github.com/hacokebu-dev/promo_banner.git
-      ref: v0.1.0   # 태그로 고정한다
+      ref: v0.1.1   # 태그로 고정한다
 ```
 
 첫 화면이 뜬 뒤(온보딩·광고 동의 같은 다른 창이 없을 때) 한 번 부른다.
@@ -83,6 +83,7 @@ await PromoBanner.maybeShow(
 |---|---|---|
 | `version` | 예 | 형식 버전. 지금은 `1`. 앱이 모르는 더 큰 버전이면 그 앱은 아무것도 띄우지 않는다. |
 | `minIntervalHours` | | 어떤 배너든 한 번 띄운 뒤 다음 배너까지 최소 간격(시간). 기본 24. |
+| `campaigns[].enabled` | | `false`면 띄우지 않는다(보관만). 기본 `true`. |
 | `campaigns[].id` | 예 | 배너 이름. 본 횟수를 이 이름으로 센다. 바꾸면 새 배너로 본다. |
 | `image` | 예 | 언어 코드(`ko`, `en` …) → 이미지 주소. 맞는 언어가 없으면 `default`, 그것도 없으면 첫 이미지. 문자열 하나만 써도 된다. |
 | `aspectRatio` | | 이미지 가로÷세로. 기본 1.5(1080×720). |
@@ -92,7 +93,10 @@ await PromoBanner.maybeShow(
 | `start`, `end` | | `"YYYY-MM-DD"`. 기기 날짜 기준, 두 날 모두 포함. 없으면 제한 없음. |
 | `maxPerDay` | | 한 기기에 하루 최대 노출. 기본 1. |
 | `maxTotal` | | 한 기기에 모두 합쳐 최대 노출. 없으면 제한 없음. |
+| `title`, `memo`, `promotes` | | 관리 페이지용 이름·메모·홍보 대상 앱. 앱은 읽지 않는다. |
 | `priority` | | 여러 배너가 조건에 맞으면 큰 값이 먼저. 같으면 덜 본 배너, 그것도 같으면 파일에서 앞의 배너. |
+
+최상위 `appCatalog`(앱 번들 ID·이름·스토어 링크 목록)도 관리 페이지만 쓰고 앱은 무시한다.
 
 규칙:
 
@@ -108,6 +112,8 @@ await PromoBanner.maybeShow(
 - 언어별로 따로 만든다(`amenx_ko.webp`, `amenx_en.webp`).
 
 ## 배너 올리기·바꾸기·내리기
+
+관리 페이지 **https://hacokebu.com/promo/admin/** 에서 한다(`hckb-website/public/promo/admin/index.html`). 직접 고칠 때는 아래 순서다.
 
 1. `hckb-website/public/promo/images/`에 이미지를 넣는다.
 2. `hckb-website/public/promo/promo.json`에 캠페인을 추가하거나 고친다.

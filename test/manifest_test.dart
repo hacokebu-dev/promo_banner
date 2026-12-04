@@ -65,7 +65,8 @@ void main() {
   {"id":"bad-date","image":"https://x.com/a.png","link":"https://x.com","end":"2026-02-30"},
   {"id":"","image":"https://x.com/a.png","link":"https://x.com"},
   "oops",
-  {"id":"ok","image":"https://x.com/a.png","link":"https://x.com"}
+  {"id":"off","enabled":false,"image":"https://x.com/a.png","link":"https://x.com"},
+  {"id":"ok","enabled":true,"image":"https://x.com/a.png","link":"https://x.com"}
 ]}''');
       expect(m.campaigns.map((c) => c.id), ['ok']);
     });
