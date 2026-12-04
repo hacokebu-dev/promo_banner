@@ -1,0 +1,118 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:promo_banner/promo_banner.dart';
+
+/// 1×1 투명 PNG.
+final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=');
+
+const _manifest = '''
+{"version":1,"campaigns":[{"id":"promo-1","image":{"ko":"https://x.com/ko.png","en":"https://x.com/en.png"},
+"link":{"ios":"https://apps.apple.com/app/id1","default":"https://hacokebu.com"}}]}''';
+
+/// 시트가 뜰 때까지 기다린다(이미지 해석은 실제 비동기 작업이라 runAsync 안에서 부른다). 5초 넘으면 실패.
+Future<void> waitForSheet(WidgetTester tester) async {
+  for (var i = 0; i < 250; i++) {
+    if (find.byType(PromoSheet).evaluate().isNotEmpty) return;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await tester.pump();
+  }
+  fail('promo sheet did not appear');
+}
+
+void main() {
+  late BuildContext ctx;
+  late MemoryPromoStore store;
+  late List<String> events;
+  late List<Uri> opened;
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    store = MemoryPromoStore();
+    events = [];
+    opened = [];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            ctx = context;
+            return const Scaffold(body: Text('home'));
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<PromoOutcome> show(
+    WidgetTester tester, {
+    String? manifest = _manifest,
+    bool imageOk = true,
+    bool Function()? canShow,
+  }) =>
+      PromoBanner.maybeShow(
+        ctx,
+        appId: 'com.test',
+        language: 'ko',
+        platform: 'ios',
+        store: store,
+        clock: () => DateTime(2026, 12, 15, 10),
+        fetch: (_) async => manifest,
+        imageFor: (url) => imageOk ? MemoryImage(_png) : MemoryImage(Uint8List(4)),
+        openLink: (url) async {
+          opened.add(url);
+          return true;
+        },
+        onEvent: (e, c) => events.add('$e:${c.id}'),
+        canShow: canShow,
+      );
+
+  testWidgets('tapping the banner opens the platform link and records one view', (tester) async {
+    await pumpApp(tester);
+    late PromoOutcome outcome;
+    await tester.runAsync(() async {
+      final future = show(tester);
+      await waitForSheet(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('홍보 배너, 자세히 보기'));
+      await tester.pumpAndSettle();
+      outcome = await future;
+    });
+    expect(outcome, PromoOutcome.tapped);
+    expect(opened, [Uri.parse('https://apps.apple.com/app/id1')]);
+    expect(events, ['shown:promo-1', 'tapped:promo-1']);
+    expect(store.history.shownTotal('promo-1'), 1);
+  });
+
+  testWidgets('the close button closes without opening anything, and it will not show again today', (tester) async {
+    await pumpApp(tester);
+    late PromoOutcome first, second;
+    await tester.runAsync(() async {
+      final future = show(tester);
+      await waitForSheet(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('닫기'));
+      await tester.pumpAndSettle();
+      first = await future;
+      second = await show(tester);
+    });
+    expect(first, PromoOutcome.closed);
+    expect(opened, isEmpty);
+    expect(events, ['shown:promo-1', 'closed:promo-1']);
+    expect(second, PromoOutcome.nothingToShow);
+  });
+
+  testWidgets('quietly does nothing when offline, broken, or the image fails', (tester) async {
+    await pumpApp(tester);
+    await tester.runAsync(() async {
+      expect(await show(tester, manifest: null), PromoOutcome.noManifest);
+      expect(await show(tester, manifest: '{oops'), PromoOutcome.nothingToShow);
+      expect(await show(tester, imageOk: false), PromoOutcome.imageFailed);
+      expect(await show(tester, canShow: () => false), PromoOutcome.skipped);
+    });
+    await tester.pump();
+    expect(find.byType(PromoSheet), findsNothing);
+    expect(events, isEmpty);
+    expect(store.history.shownTotal('promo-1'), 0);
+  });
+}

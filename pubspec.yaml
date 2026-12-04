@@ -1,0 +1,20 @@
+name: promo_banner
+description: "hacokebu.com의 promo.json을 읽어 여러 앱에 자체 홍보 배너(하단 시트)를 띄우는 공용 패키지."
+version: 0.1.0
+homepage: https://hacokebu.com
+publish_to: none
+
+environment:
+  sdk: ^3.13.5
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
