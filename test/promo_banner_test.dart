@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:promo_banner/promo_banner.dart';
 
 /// 1×1 투명 PNG.
-final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=');
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+);
 
 const _manifest = '''
 {"version":1,"campaigns":[{"id":"promo-1","image":{"ko":"https://x.com/ko.png","en":"https://x.com/en.png"},
@@ -49,23 +51,22 @@ void main() {
     String? manifest = _manifest,
     bool imageOk = true,
     bool Function()? canShow,
-  }) =>
-      PromoBanner.maybeShow(
-        ctx,
-        appId: 'com.test',
-        language: 'ko',
-        platform: 'ios',
-        store: store,
-        clock: () => DateTime(2026, 12, 15, 10),
-        fetch: (_) async => manifest,
-        imageFor: (url) => imageOk ? MemoryImage(_png) : MemoryImage(Uint8List(4)),
-        openLink: (url) async {
-          opened.add(url);
-          return true;
-        },
-        onEvent: (e, c) => events.add('$e:${c.id}'),
-        canShow: canShow,
-      );
+  }) => PromoBanner.maybeShow(
+    ctx,
+    appId: 'com.test',
+    language: 'ko',
+    platform: 'ios',
+    store: store,
+    clock: () => DateTime(2026, 12, 15, 10),
+    fetch: (_) async => manifest,
+    imageFor: (url) => imageOk ? MemoryImage(_png) : MemoryImage(Uint8List(4)),
+    openLink: (url) async {
+      opened.add(url);
+      return true;
+    },
+    onEvent: (e, c) => events.add('$e:${c.id}'),
+    canShow: canShow,
+  );
 
   testWidgets('tapping the banner opens the platform link and records one view', (tester) async {
     await pumpApp(tester);
@@ -115,4 +116,31 @@ void main() {
     expect(events, isEmpty);
     expect(store.history.shownTotal('promo-1'), 0);
   });
+
+  for (final (kind, label, event) in [
+    ('week', '일주일간 열지 않기', 'dismissed_week'),
+    ('today', '오늘 그만 보기', 'dismissed_today'),
+  ]) {
+    testWidgets('the "$label" button hides the banner ($kind)', (tester) async {
+      await pumpApp(tester);
+      final m = _manifest.replaceFirst('"id":"promo-1"', '"id":"promo-1","dismissButton":"$kind"');
+      late PromoOutcome outcome;
+      await tester.runAsync(() async {
+        final future = show(tester, manifest: m);
+        await waitForSheet(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('닫기'), findsOneWidget); // 글자 버튼 줄
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        outcome = await future;
+      });
+      expect(outcome, PromoOutcome.dismissed);
+      expect(opened, isEmpty);
+      expect(events, ['shown:promo-1', '$event:promo-1']);
+      expect(store.history.hiddenAt('promo-1', DateTime(2026, 12, 15, 23)), isTrue);
+      expect(store.history.hiddenAt('promo-1', DateTime(2026, 12, 16, 1)), kind == 'week');
+      expect(store.history.hiddenAt('promo-1', DateTime(2026, 12, 21, 23)), kind == 'week');
+      expect(store.history.hiddenAt('promo-1', DateTime(2026, 12, 22)), isFalse);
+    });
+  }
 }

@@ -27,10 +27,7 @@ Future<String?> fetchManifest(Uri url, {Duration timeout = const Duration(second
 
 /// 이미지를 끝까지 받아 메모리에 올린다. 다 받기 전에는 시트를 띄우지 않는다(반쯤 그려진 배너를 보이지 않게).
 /// 실패하거나 [timeout]을 넘기면 null.
-Future<ImageProvider?> preloadImage(
-  ImageProvider provider, {
-  Duration timeout = const Duration(seconds: 6),
-}) async {
+Future<ImageProvider?> preloadImage(ImageProvider provider, {Duration timeout = const Duration(seconds: 6)}) async {
   final completer = Completer<bool>();
   final stream = provider.resolve(ImageConfiguration.empty);
   late final ImageStreamListener listener;

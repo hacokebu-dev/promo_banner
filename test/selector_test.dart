@@ -89,4 +89,17 @@ void main() {
     expect(back.shownTotal('a'), 0);
     expect(PromoHistory.fromJson('garbage').records, isEmpty);
   });
+
+  test('hidden campaigns are skipped: one day until midnight, a week through the 7th day', () {
+    final m = manifest('${campaign('a')},${campaign('b')}', interval: 0);
+    final h = PromoHistory()..hideFor('a', DateTime(2026, 12, 15, 22), days: 1);
+    expect(pick(m, now: DateTime(2026, 12, 15, 23, 59), h: h)!.campaign.id, 'b');
+    expect(pick(m, now: DateTime(2026, 12, 16, 0, 0), h: h)!.campaign.id, 'a');
+    h.hideFor('a', DateTime(2026, 12, 30, 9), days: 7); // 12/30~1/5 숨김, 해를 넘겨도 계산
+    expect(pick(m, now: DateTime(2027, 1, 5, 23), h: h)!.campaign.id, 'b');
+    expect(pick(m, now: DateTime(2027, 1, 6), h: h)!.campaign.id, 'a');
+    final back = PromoHistory.fromJson(h.toJson());
+    expect(back.hiddenAt('a', DateTime(2027, 1, 5)), isTrue);
+    expect(back.hiddenAt('b', DateTime(2027, 1, 5)), isFalse);
+  });
 }

@@ -14,6 +14,16 @@ class PromoHistory {
   int shownOn(String id, DateTime day) => records[id]?.days[_dayKey(day)] ?? 0;
   int shownTotal(String id) => records[id]?.total ?? 0;
 
+  /// 사용자가 "오늘 그만 보기"·"일주일간 열지 않기"로 숨긴 배너인지.
+  bool hiddenAt(String id, DateTime now) {
+    final until = records[id]?.hiddenUntil;
+    return until != null && now.isBefore(until);
+  }
+
+  /// [now]가 속한 날(기기 시간)부터 [days]일 동안 숨긴다. 1이면 오늘 자정까지, 7이면 6일 뒤 자정까지.
+  void hideFor(String id, DateTime now, {required int days}) =>
+      records.putIfAbsent(id, CampaignRecord.new).hiddenUntil = DateTime(now.year, now.month, now.day + days);
+
   void recordShown(String id, DateTime at) {
     final r = records.putIfAbsent(id, CampaignRecord.new);
     final key = _dayKey(at);
@@ -51,18 +61,26 @@ class PromoHistory {
 }
 
 class CampaignRecord {
-  CampaignRecord({Map<String, int>? days, this.total = 0}) : days = days ?? {};
+  CampaignRecord({Map<String, int>? days, this.total = 0, this.hiddenUntil}) : days = days ?? {};
 
   /// "2026-12-10" → 그날 띄운 횟수.
   final Map<String, int> days;
   int total;
 
-  Map<String, dynamic> toJson() => {'d': days, 't': total};
+  /// "오늘 그만 보기"·"일주일간 열지 않기"로 숨긴 기한(그날 0시). 그때까지 띄우지 않는다.
+  DateTime? hiddenUntil;
+
+  Map<String, dynamic> toJson() => {
+    'd': days,
+    't': total,
+    if (hiddenUntil != null) 'u': hiddenUntil!.millisecondsSinceEpoch,
+  };
 
   factory CampaignRecord.fromJson(Object? j) {
     if (j is! Map<String, dynamic>) return CampaignRecord();
     final d = j['d'];
     final t = j['t'];
+    final u = j['u'];
     return CampaignRecord(
       days: {
         if (d is Map<String, dynamic>)
@@ -70,6 +88,7 @@ class CampaignRecord {
             if (e.value is int) e.key: e.value as int,
       },
       total: t is int ? t : 0,
+      hiddenUntil: u is int ? DateTime.fromMillisecondsSinceEpoch(u) : null,
     );
   }
 }

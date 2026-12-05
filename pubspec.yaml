@@ -1,6 +1,6 @@
 name: promo_banner
 description: "hacokebu.com의 promo.json을 읽어 여러 앱에 자체 홍보 배너(하단 시트)를 띄우는 공용 패키지."
-version: 0.1.1
+version: 0.2.0
 homepage: https://hacokebu.com
 publish_to: none
 

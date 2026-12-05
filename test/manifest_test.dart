@@ -92,4 +92,17 @@ void main() {
     expect(c.activeOn(DateTime(2026, 12, 12, 23, 59)), isTrue);
     expect(c.activeOn(DateTime(2026, 12, 13)), isFalse);
   });
+
+  test('dismissButton reads known values and ignores others', () {
+    DismissButton read(String v) =>
+        PromoManifest.parse('{"version":1,"campaigns":[{"id":"a","image":"https://x.com/a","link":"https://x.com"$v}]}')
+            .campaigns
+            .single
+            .dismissButton;
+    expect(read(''), DismissButton.none);
+    expect(read(',"dismissButton":"today"'), DismissButton.today);
+    expect(read(',"dismissButton":"week"'), DismissButton.week);
+    expect(read(',"dismissButton":"never"'), DismissButton.none);
+    expect(read(',"dismissButton":"weekly"'), DismissButton.none);
+  });
 }

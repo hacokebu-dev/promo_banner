@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 
 /// 시트가 닫힌 이유.
-enum PromoSheetResult { tapped, closed }
+enum PromoSheetResult { tapped, closed, dismissed }
 
 /// 하단 시트 배너. 이미지 한 장(문구·버튼은 이미지에 그려 넣는다)과 닫기 버튼.
-/// 이미지를 누르면 [PromoSheetResult.tapped], 닫기·바깥 탭·아래로 쓸어내리기는 [PromoSheetResult.closed].
+/// 이미지를 누르면 [PromoSheetResult.tapped], 닫기·바깥 탭·아래로 쓸어내리기는 [PromoSheetResult.closed],
+/// [dismissLabel] 버튼("오늘 그만 보기" 등)은 [PromoSheetResult.dismissed].
+///
+/// [dismissLabel]이 있으면 이미지 아래에 `[dismissLabel]  |  [closeLabel]` 글자 버튼 줄을 두고 이미지 위 ✕는 없앤다.
+/// 없으면 이미지 오른쪽 위 ✕로 닫는다.
 Future<PromoSheetResult> showPromoSheet(
   BuildContext context, {
   required ImageProvider image,
   required double aspectRatio,
   required String semanticLabel,
   required String closeLabel,
+  String? dismissLabel,
 }) async {
   final result = await showModalBottomSheet<PromoSheetResult>(
     context: context,
@@ -23,8 +28,10 @@ Future<PromoSheetResult> showPromoSheet(
       aspectRatio: aspectRatio,
       semanticLabel: semanticLabel,
       closeLabel: closeLabel,
+      dismissLabel: dismissLabel,
       onTap: () => Navigator.pop(sheet, PromoSheetResult.tapped),
       onClose: () => Navigator.pop(sheet, PromoSheetResult.closed),
+      onDismiss: () => Navigator.pop(sheet, PromoSheetResult.dismissed),
     ),
   );
   return result ?? PromoSheetResult.closed;
@@ -39,6 +46,8 @@ class PromoSheet extends StatelessWidget {
     required this.closeLabel,
     required this.onTap,
     required this.onClose,
+    this.dismissLabel,
+    this.onDismiss,
   });
 
   final ImageProvider image;
@@ -47,6 +56,8 @@ class PromoSheet extends StatelessWidget {
   final String closeLabel;
   final VoidCallback onTap;
   final VoidCallback onClose;
+  final String? dismissLabel;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +66,8 @@ class PromoSheet extends StatelessWidget {
     final media = MediaQuery.of(context);
     // 가로가 넓은 기기(태블릿·가로 화면)에서는 배너가 화면을 다 덮지 않게 폭을 제한한다.
     final maxWidth = media.size.width.clamp(0.0, 520.0);
+    final strong = dark ? Colors.white : const Color(0xFF16181C);
+    final subtle = dark ? Colors.white60 : const Color(0xFF6B7280);
     return Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
@@ -63,41 +76,28 @@ class PromoSheet extends StatelessWidget {
           color: dark ? const Color(0xFF16181C) : Colors.white,
           clipBehavior: Clip.antiAlias,
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + media.padding.bottom),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 손잡이: 아래로 쓸어내려 닫을 수 있음을 알린다.
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: dark ? Colors.white24 : Colors.black26,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Flexible(
-                  child: Stack(
-                    children: [
-                      Semantics(
-                        button: true,
-                        label: semanticLabel,
-                        child: GestureDetector(
-                          onTap: onTap,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: AspectRatio(
-                              aspectRatio: aspectRatio,
-                              child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
-                            ),
-                          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 이미지는 시트 폭을 꽉 채운다(위 모서리는 시트의 둥근 모서리로 잘린다). 손잡이는 두지 않는다.
+              Flexible(
+                child: Stack(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: semanticLabel,
+                      child: GestureDetector(
+                        onTap: onTap,
+                        child: AspectRatio(
+                          aspectRatio: aspectRatio,
+                          child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
                         ),
                       ),
+                    ),
+                    if (dismissLabel == null)
                       Positioned(
-                        top: 8,
-                        right: 8,
+                        top: 10,
+                        right: 10,
                         child: Semantics(
                           button: true,
                           label: closeLabel,
@@ -120,14 +120,59 @@ class PromoSheet extends StatelessWidget {
                           ),
                         ),
                       ),
+                  ],
+                ),
+              ),
+              if (dismissLabel != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, 2, 16, 2 + media.padding.bottom),
+                  child: Row(
+                    children: [
+                      _TextAction(label: dismissLabel!, onTap: onDismiss ?? onClose, color: subtle),
+                      const Spacer(),
+                      _TextAction(label: closeLabel, onTap: onClose, color: strong, bold: true),
                     ],
                   ),
-                ),
-              ],
-            ),
+                )
+              else
+                SizedBox(height: media.padding.bottom),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// 시트 아래쪽 글자 버튼. 누를 수 있는 높이는 44pt.
+class _TextAction extends StatelessWidget {
+  const _TextAction({required this.label, required this.onTap, required this.color, this.bold = false});
+
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Align(
+            alignment: Alignment.center,
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 14, color: color, fontWeight: bold ? FontWeight.w600 : FontWeight.w400),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

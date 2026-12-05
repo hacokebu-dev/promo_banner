@@ -21,7 +21,7 @@ import 'src/selector.dart';
 import 'src/sheet.dart';
 
 export 'src/history.dart' show PromoStore, SharedPrefsPromoStore, MemoryPromoStore, PromoHistory;
-export 'src/manifest.dart' show PromoManifest, PromoCampaign;
+export 'src/manifest.dart' show PromoManifest, PromoCampaign, DismissButton;
 export 'src/selector.dart' show PromoPick, selectPromo;
 export 'src/sheet.dart' show PromoSheet, PromoSheetResult, showPromoSheet;
 
@@ -47,9 +47,12 @@ enum PromoOutcome {
 
   /// 배너를 닫았다.
   closed,
+
+  /// "오늘 그만 보기"나 "일주일간 열지 않기"를 눌렀다.
+  dismissed,
 }
 
-/// 분석용 알림. [event]는 `shown`, `tapped`, `closed`, `link_failed`.
+/// 분석용 알림. [event]는 `shown`, `tapped`, `closed`, `dismissed_today`, `dismissed_week`, `link_failed`.
 typedef PromoEventCallback = void Function(String event, PromoCampaign campaign);
 
 class PromoBanner {
@@ -111,16 +114,28 @@ class PromoBanner {
       onEvent?.call('shown', pick.campaign);
 
       final ko = language == 'ko';
+      final dismiss = pick.campaign.dismissButton;
       final result = await showPromoSheet(
         context,
         image: image,
         aspectRatio: pick.campaign.aspectRatio,
         semanticLabel: ko ? '홍보 배너, 자세히 보기' : 'Promotion, learn more',
         closeLabel: ko ? '닫기' : 'Close',
+        dismissLabel: switch (dismiss) {
+          DismissButton.none => null,
+          DismissButton.today => ko ? '오늘 그만 보기' : 'Not today',
+          DismissButton.week => ko ? '일주일간 열지 않기' : 'Hide for a week',
+        },
       );
       if (result == PromoSheetResult.closed) {
         onEvent?.call('closed', pick.campaign);
         return PromoOutcome.closed;
+      }
+      if (result == PromoSheetResult.dismissed) {
+        history.hideFor(pick.campaign.id, (clock ?? DateTime.now)(), days: dismiss == DismissButton.week ? 7 : 1);
+        await historyStore.save(history);
+        onEvent?.call(dismiss == DismissButton.week ? 'dismissed_week' : 'dismissed_today', pick.campaign);
+        return PromoOutcome.dismissed;
       }
       onEvent?.call('tapped', pick.campaign);
       final opened = await (openLink ?? _open)(Uri.parse(pick.linkUrl));

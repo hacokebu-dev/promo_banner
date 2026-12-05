@@ -28,8 +28,7 @@ class _ExampleAppState extends State<ExampleApp> {
     themeMode: _mode,
     home: Home(
       dark: _mode == ThemeMode.dark,
-      onToggleDark: () =>
-          setState(() => _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
+      onToggleDark: () => setState(() => _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark),
     ),
   );
 }
@@ -40,7 +39,7 @@ class Home extends StatelessWidget {
   final bool dark;
   final VoidCallback onToggleDark;
 
-  Future<void> _preview(BuildContext context, double ratio) async {
+  Future<void> _preview(BuildContext context, double ratio, {String? dismissLabel}) async {
     final image = MemoryImage(await _sampleBanner(ratio));
     if (!context.mounted) return;
     final result = await showPromoSheet(
@@ -49,6 +48,7 @@ class Home extends StatelessWidget {
       aspectRatio: ratio,
       semanticLabel: '홍보 배너, 자세히 보기',
       closeLabel: '닫기',
+      dismissLabel: dismissLabel,
     );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('결과: ${result.name}')));
@@ -71,7 +71,13 @@ class Home extends StatelessWidget {
   Widget build(BuildContext context) {
     if (_autoPreview.isNotEmpty && !_autoPreviewDone) {
       _autoPreviewDone = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _preview(context, double.parse(_autoPreview)));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _preview(
+          context,
+          double.parse(_autoPreview.split(':')[0]),
+          dismissLabel: _autoPreview.split(':').elementAtOrNull(1),
+        ),
+      );
     }
     return _scaffold(context);
   }
@@ -88,10 +94,17 @@ class Home extends StatelessWidget {
         const SizedBox(height: 8),
         FilledButton.tonal(onPressed: () => _preview(context, 1.0), child: const Text('시트 미리보기 (1:1)')),
         const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () => _live(context),
-          child: const Text('실제 흐름 (hacokebu.com/promo/promo.json)'),
+        FilledButton.tonal(
+          onPressed: () => _preview(context, 1.5, dismissLabel: '오늘 그만 보기'),
+          child: const Text('시트 미리보기 (오늘 그만 보기)'),
         ),
+        const SizedBox(height: 8),
+        FilledButton.tonal(
+          onPressed: () => _preview(context, 1.5, dismissLabel: '일주일간 열지 않기'),
+          child: const Text('시트 미리보기 (일주일간 열지 않기)'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: () => _live(context), child: const Text('실제 흐름 (hacokebu.com/promo/promo.json)')),
       ],
     ),
   );
@@ -105,12 +118,14 @@ Future<Uint8List> _sampleBanner(double ratio) async {
   final canvas = Canvas(recorder);
   canvas.drawRect(
     const Offset(0, 0) & Size(w, h),
-    Paint()
-      ..shader = ui.Gradient.linear(Offset.zero, Offset(w, h), const [Color(0xFF3B5BDB), Color(0xFF9C36B5)]),
+    Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(w, h), const [Color(0xFF3B5BDB), Color(0xFF9C36B5)]),
   );
   void text(String s, double size, double y, FontWeight weight) {
     final p = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(color: Colors.white, fontSize: size, fontWeight: weight)),
+      text: TextSpan(
+        text: s,
+        style: TextStyle(color: Colors.white, fontSize: size, fontWeight: weight),
+      ),
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: w - 160);
     p.paint(canvas, Offset(80, y));

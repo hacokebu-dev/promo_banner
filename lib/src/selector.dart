@@ -18,6 +18,7 @@ class PromoPick {
 /// 3. 기간 밖이다(`start`·`end`, 기기 날짜 기준).
 /// 4. 이 플랫폼에 열 링크가 없다.
 /// 5. 오늘 `maxPerDay`번, 또는 모두 합쳐 `maxTotal`번 띄웠다.
+/// 6. 사용자가 "오늘 그만 보기"나 "일주일간 열지 않기"를 눌렀고 그 기간 안이다.
 /// 남은 배너 중 `priority`가 큰 것, 같으면 덜 본 것, 그것도 같으면 promo.json에서 앞에 있는 것.
 PromoPick? selectPromo(
   PromoManifest manifest, {
@@ -37,6 +38,7 @@ PromoPick? selectPromo(
     if (c.linkFor(platform) == null) continue;
     if (history.shownOn(c.id, now) >= c.maxPerDay) continue;
     if (c.maxTotal != null && history.shownTotal(c.id) >= c.maxTotal!) continue;
+    if (history.hiddenAt(c.id, now)) continue;
     candidates.add((i, c));
   }
   if (candidates.isEmpty) return null;

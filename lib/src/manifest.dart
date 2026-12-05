@@ -43,6 +43,18 @@ class PromoManifest {
   }
 }
 
+/// 시트 아래쪽, 닫기 옆에 둘 버튼.
+enum DismissButton {
+  /// 버튼 없음. 이미지 위 ✕로만 닫는다.
+  none,
+
+  /// "오늘 그만 보기": 이 배너를 기기 날짜로 오늘 끝날 때까지 띄우지 않는다.
+  today,
+
+  /// "일주일간 열지 않기": 이 배너를 오늘 포함 7일 동안(기기 날짜 기준) 띄우지 않는다.
+  week,
+}
+
 /// 배너 하나.
 class PromoCampaign {
   const PromoCampaign({
@@ -57,6 +69,7 @@ class PromoCampaign {
     this.maxTotal,
     this.priority = 0,
     this.aspectRatio = defaultAspectRatio,
+    this.dismissButton = DismissButton.none,
   });
 
   /// 이미지 가로:세로 기본값(1080×720).
@@ -95,6 +108,9 @@ class PromoCampaign {
   /// 이미지 가로÷세로. 이미지를 받기 전에 시트 높이를 잡는 데 쓴다.
   final double aspectRatio;
 
+  /// 닫기 옆에 둘 버튼. 모르는 값이면 [DismissButton.none].
+  final DismissButton dismissButton;
+
   static PromoCampaign? tryParse(Map<String, dynamic> j) {
     final id = j['id'];
     if (id is! String || id.trim().isEmpty) return null;
@@ -111,6 +127,7 @@ class PromoCampaign {
     final maxTotal = j['maxTotal'];
     final priority = j['priority'];
     final ratio = j['aspectRatio'];
+    final dismiss = DismissButton.values.where((v) => v.name == j['dismissButton']).firstOrNull;
     return PromoCampaign(
       id: id.trim(),
       images: images,
@@ -123,12 +140,12 @@ class PromoCampaign {
       maxTotal: maxTotal is int && maxTotal > 0 ? maxTotal : null,
       priority: priority is int ? priority : 0,
       aspectRatio: ratio is num && ratio > 0.2 && ratio < 5 ? ratio.toDouble() : defaultAspectRatio,
+      dismissButton: dismiss ?? DismissButton.none,
     );
   }
 
   /// 이 앱에 띄울 대상인지.
-  bool targets(String appId) =>
-      !excludeApps.contains(appId) && (apps.contains('*') || apps.contains(appId));
+  bool targets(String appId) => !excludeApps.contains(appId) && (apps.contains('*') || apps.contains(appId));
 
   /// [now](기기 시간)가 기간 안인지. 날짜만 비교한다.
   bool activeOn(DateTime now) {
@@ -160,7 +177,12 @@ bool _isHttps(String s) {
   return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
 }
 
-List<String>? _strings(Object? v) => v is List ? [for (final e in v) if (e is String) e] : null;
+List<String>? _strings(Object? v) => v is List
+    ? [
+        for (final e in v)
+          if (e is String) e,
+      ]
+    : null;
 
 /// "2026-12-10" 형식만 받는다.
 DateTime? _date(Object? v) {

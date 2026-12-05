@@ -23,7 +23,7 @@ dependencies:
   promo_banner:
     git:
       url: https://github.com/hacokebu-dev/promo_banner.git
-      ref: v0.1.1   # 태그로 고정한다
+      ref: v0.2.0   # 태그로 고정한다
 ```
 
 첫 화면이 뜬 뒤(온보딩·광고 동의 같은 다른 창이 없을 때) 한 번 부른다.
@@ -42,8 +42,8 @@ await PromoBanner.maybeShow(
 
 - 오프라인, 3초 안에 응답 없음, 형식 오류, 이미지 실패면 아무것도 하지 않는다. 앱에 오류를 내지 않는다.
 - 이미지를 다 받은 뒤에만 띄운다.
-- 결과는 `PromoOutcome`으로 돌려준다: `tapped`, `closed`, `nothingToShow`, `noManifest`, `imageFailed`, `skipped`, `busy`.
-- 분석 이벤트: `shown`, `tapped`, `closed`, `link_failed`.
+- 결과는 `PromoOutcome`으로 돌려준다: `tapped`, `closed`, `dismissed`, `nothingToShow`, `noManifest`, `imageFailed`, `skipped`, `busy`.
+- 분석 이벤트: `shown`, `tapped`, `closed`, `dismissed_today`, `dismissed_week`, `link_failed`.
 - 기록(본 횟수·마지막 노출 시각)은 기기의 SharedPreferences `promo_banner.history.v1`에 남는다. 사용자를 식별하는 정보는 없다.
 
 ## promo.json 형식
@@ -73,6 +73,7 @@ await PromoBanner.maybeShow(
       "end": "2027-01-10",
       "maxPerDay": 1,
       "maxTotal": 5,
+      "dismissButton": "week",
       "priority": 10
     }
   ]
@@ -94,6 +95,7 @@ await PromoBanner.maybeShow(
 | `maxPerDay` | | 한 기기에 하루 최대 노출. 기본 1. |
 | `maxTotal` | | 한 기기에 모두 합쳐 최대 노출. 없으면 제한 없음. |
 | `title`, `memo`, `promotes` | | 관리 페이지용 이름·메모·홍보 대상 앱. 앱은 읽지 않는다. |
+| `dismissButton` | | 이미지 아래 닫기 옆 버튼. `"none"`(기본, 버튼 줄 없이 이미지 위 ✕), `"today"`(오늘 그만 보기: 그날 끝날 때까지 이 배너 숨김), `"week"`(일주일간 열지 않기: 오늘 포함 7일 동안 이 배너 숨김). 글자는 앱 언어가 한국어면 한국어, 그 밖에는 영어(Not today·Hide for a week·Close). |
 | `priority` | | 여러 배너가 조건에 맞으면 큰 값이 먼저. 같으면 덜 본 배너, 그것도 같으면 파일에서 앞의 배너. |
 
 최상위 `appCatalog`(앱 번들 ID·이름·스토어 링크 목록)도 관리 페이지만 쓰고 앱은 무시한다.
@@ -108,7 +110,8 @@ await PromoBanner.maybeShow(
 
 - 1080×720(가로:세로 3:2) 권장. 다른 비율이면 `aspectRatio`를 맞춘다.
 - webp 또는 png, 200KB 이하.
-- 위쪽 오른쪽 모서리에는 닫기(✕) 버튼이 겹친다. 그 자리에 중요한 글자를 두지 않는다.
+- 이미지가 시트 폭을 꽉 채우고 위 두 모서리가 둥글게(24pt) 잘린다. 모서리 가까이에 중요한 글자를 두지 않는다.
+- `dismissButton`이 `none`이면 오른쪽 위 모서리에 닫기(✕) 버튼이 겹친다.
 - 언어별로 따로 만든다(`amenx_ko.webp`, `amenx_en.webp`).
 
 ## 배너 올리기·바꾸기·내리기
