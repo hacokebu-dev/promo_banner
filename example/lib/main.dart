@@ -55,11 +55,13 @@ class Home extends StatelessWidget {
     }
   }
 
-  Future<void> _live(BuildContext context) async {
+  Future<void> _live(BuildContext context, {bool draft = false}) async {
     final outcome = await PromoBanner.maybeShow(
       context,
       appId: 'com.hacokebu.promo_banner_example',
       language: 'ko',
+      // 초안(draft.json)은 앱이 읽지 않는 파일이다. 배포 전 확인용.
+      manifestUrl: draft ? Uri.parse('https://hacokebu.com/promo/draft.json') : null,
       store: MemoryPromoStore(), // 미리보기라 매번 처음 보는 것처럼
     );
     if (context.mounted) {
@@ -105,6 +107,11 @@ class Home extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         OutlinedButton(onPressed: () => _live(context), child: const Text('실제 흐름 (hacokebu.com/promo/promo.json)')),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => _live(context, draft: true),
+          child: const Text('초안 받아 보기 (draft.json, 배포 전 확인)'),
+        ),
       ],
     ),
   );

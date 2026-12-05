@@ -11,7 +11,7 @@ final _png = base64Decode(
 );
 
 const _manifest = '''
-{"version":1,"campaigns":[{"id":"promo-1","image":{"ko":"https://x.com/ko.png","en":"https://x.com/en.png"},
+{"version":2,"placements":{"*":"promo-1"},"banners":[{"id":"promo-1","image":{"ko":"https://x.com/ko.png","en":"https://x.com/en.png"},
 "link":{"ios":"https://apps.apple.com/app/id1","default":"https://hacokebu.com"}}]}''';
 
 /// 시트가 뜰 때까지 기다린다(이미지 해석은 실제 비동기 작업이라 runAsync 안에서 부른다). 5초 넘으면 실패.

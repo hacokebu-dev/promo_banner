@@ -1,8 +1,12 @@
 ## 0.2.0
 
-- `dismissButton`(`none`·`today`·`week`): 시트 아래 "오늘 그만 보기"·"일주일간 열지 않기" 버튼, 숨긴 배너는 기록해 건너뜀
+- promo.json 형식 2판: 배너 목록(`banners`)과 앱별 배치(`placements`)를 나눔. 한 앱에는 배너 하나만, 표에 없는 앱은 기본값(`*`)
+- 1판의 `apps`·`excludeApps`·`priority`·`maxPerDay`·`maxTotal`·`minIntervalHours` 없앰. 한 배너는 한 기기에 하루 1번
+- `promotes` 앱 자신에게는 띄우지 않음
+- `dismissButton`(`none`·`today`·`week`): 시트 아래 "오늘 그만 보기"·"일주일간 열지 않기" 버튼, 숨긴 배너는 기한까지 건너뜀
 - 시트 디자인: 손잡이 없앰, 이미지가 시트 폭을 꽉 채움(위 모서리만 둥글게), 버튼 줄은 이미지 아래
 - `PromoOutcome.dismissed`, 이벤트 `dismissed_today`·`dismissed_week`
+- 예제: 초안(draft.json) 받아 보기
 
 ## 0.1.1
 

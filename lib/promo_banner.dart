@@ -92,7 +92,8 @@ class PromoBanner {
 
       final historyStore = store ?? SharedPrefsPromoStore();
       final history = await historyStore.load();
-      history.retainOnly(manifest.campaigns.map((c) => c.id));
+      // 파일이 비었거나 깨졌을 때(받기 오류 등) 기록을 모두 지우지 않게, 배너가 하나라도 적혀 있을 때만 정리한다.
+      if (manifest.knownIds.isNotEmpty) history.retainOnly(manifest.knownIds);
       final pick = selectPromo(
         manifest,
         appId: appId,
