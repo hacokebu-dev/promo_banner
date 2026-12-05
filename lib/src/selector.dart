@@ -17,8 +17,9 @@ class PromoPick {
 /// 2. 이 앱 자신을 홍보하는 배너다(`promotes`).
 /// 3. 기간 밖이다(`start`·`end`, 기기 날짜 기준).
 /// 4. 이 플랫폼에 열 링크가 없다.
-/// 5. 오늘 이미 한 번 띄웠다(하루 1번).
-/// 6. 사용자가 "오늘 그만 보기"나 "일주일간 열지 않기"를 눌렀고 그 기간 안이다.
+/// 5. 사용자가 "오늘 그만 보기"나 "일주일간 열지 않기"를 눌렀고 그 기간 안이다.
+///
+/// 하루 횟수 제한은 없다. 숨기지 않은 배너는 부를 때마다 뜬다.
 PromoPick? selectPromo(
   PromoManifest manifest, {
   required String appId,
@@ -33,7 +34,6 @@ PromoPick? selectPromo(
   if (!c.activeOn(now)) return null;
   final link = c.linkFor(platform);
   if (link == null) return null;
-  if (history.shownOn(c.id, now) >= 1) return null;
   if (history.hiddenAt(c.id, now)) return null;
   return PromoPick(campaign: c, imageUrl: c.imageFor(language), linkUrl: link);
 }

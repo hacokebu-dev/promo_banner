@@ -23,6 +23,8 @@ Future<PromoSheetResult> showPromoSheet(
     useSafeArea: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    // 뒤 화면을 가리는 농도. 앱 테마와 상관없이 모든 앱에서 같게 고정한다(Flutter 기본은 54%).
+    barrierColor: Colors.black.withValues(alpha: 0.7),
     builder: (sheet) => PromoSheet(
       image: image,
       aspectRatio: aspectRatio,
@@ -68,77 +70,88 @@ class PromoSheet extends StatelessWidget {
     final maxWidth = media.size.width.clamp(0.0, 520.0);
     final strong = dark ? Colors.white : const Color(0xFF16181C);
     final subtle = dark ? Colors.white60 : const Color(0xFF6B7280);
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: media.size.height * 0.8),
-        child: Material(
-          color: dark ? const Color(0xFF16181C) : Colors.white,
-          clipBehavior: Clip.antiAlias,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 이미지는 시트 폭을 꽉 채운다(위 모서리는 시트의 둥근 모서리로 잘린다). 손잡이는 두지 않는다.
-              Flexible(
-                child: Stack(
-                  children: [
-                    Semantics(
-                      button: true,
-                      label: semanticLabel,
-                      child: GestureDetector(
-                        onTap: onTap,
-                        child: AspectRatio(
-                          aspectRatio: aspectRatio,
-                          child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
-                        ),
-                      ),
+    // 시트는 화면 전체 크기라(배너는 그 아래쪽 일부) 배너 바깥을 눌러도 뒤의 어두운 막까지 닿지 않는다.
+    // 그래서 배너 바깥 탭을 여기서 받아 닫고, 배너 안의 빈 곳을 누른 것은 닫히지 않게 삼킨다.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: onClose,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: media.size.height * 0.8),
+          child: GestureDetector(excludeFromSemantics: true, onTap: () {}, child: _card(dark, media, strong, subtle)),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(bool dark, MediaQueryData media, Color strong, Color subtle) {
+    return Material(
+      color: dark ? const Color(0xFF16181C) : Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 이미지는 시트 폭을 꽉 채운다(위 모서리는 시트의 둥근 모서리로 잘린다). 손잡이는 두지 않는다.
+          Flexible(
+            child: Stack(
+              children: [
+                Semantics(
+                  button: true,
+                  label: semanticLabel,
+                  child: GestureDetector(
+                    onTap: onTap,
+                    child: AspectRatio(
+                      aspectRatio: aspectRatio,
+                      child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
                     ),
-                    if (dismissLabel == null)
-                      Positioned(
-                        top: 10,
-                        right: 10,
-                        child: Semantics(
-                          button: true,
-                          label: closeLabel,
-                          child: GestureDetector(
-                            onTap: onClose,
-                            behavior: HitTestBehavior.opaque,
-                            // 눈에 보이는 원은 작게, 누를 수 있는 영역은 44pt로.
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Center(
-                                child: Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
-                                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
-                                ),
-                              ),
+                  ),
+                ),
+                if (dismissLabel == null)
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Semantics(
+                      button: true,
+                      label: closeLabel,
+                      child: GestureDetector(
+                        onTap: onClose,
+                        behavior: HitTestBehavior.opaque,
+                        // 눈에 보이는 원은 작게, 누를 수 있는 영역은 44pt로.
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: Container(
+                              width: 30,
+                              height: 30,
+                              decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
+                              child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
                             ),
                           ),
                         ),
                       ),
-                  ],
-                ),
-              ),
-              if (dismissLabel != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16, 2, 16, 2 + media.padding.bottom),
-                  child: Row(
-                    children: [
-                      _TextAction(label: dismissLabel!, onTap: onDismiss ?? onClose, color: subtle),
-                      const Spacer(),
-                      _TextAction(label: closeLabel, onTap: onClose, color: strong, bold: true),
-                    ],
+                    ),
                   ),
-                )
-              else
-                SizedBox(height: media.padding.bottom),
-            ],
+              ],
+            ),
           ),
-        ),
+          if (dismissLabel != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 2, 16, 2 + media.padding.bottom),
+              child: Row(
+                children: [
+                  _TextAction(label: dismissLabel!, onTap: onDismiss ?? onClose, color: subtle),
+                  const Spacer(),
+                  _TextAction(label: closeLabel, onTap: onClose, color: strong, bold: true),
+                ],
+              ),
+            )
+          else
+            SizedBox(height: media.padding.bottom),
+        ],
       ),
     );
   }

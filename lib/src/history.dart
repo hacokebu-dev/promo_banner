@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 이 기기에서 배너를 띄운 기록. 하루 횟수·전체 횟수·마지막 노출 시각만 남긴다(사용자를 식별하는 정보 없음).
+/// 이 기기에서 배너를 띄운 기록. 띄운 횟수·숨김 기한·마지막 노출 시각만 남긴다(사용자를 식별하는 정보 없음).
 class PromoHistory {
   PromoHistory({Map<String, CampaignRecord>? records, this.lastShownAt}) : records = records ?? {};
 
@@ -28,7 +28,7 @@ class PromoHistory {
     final r = records.putIfAbsent(id, CampaignRecord.new);
     final key = _dayKey(at);
     r.days[key] = (r.days[key] ?? 0) + 1;
-    // 오래된 날짜 기록은 지운다(오늘만 판단에 쓴다).
+    // 오래된 날짜 기록은 지운다(오늘 것만 남긴다).
     r.days.removeWhere((k, _) => k != key);
     r.total++;
     lastShownAt = at;

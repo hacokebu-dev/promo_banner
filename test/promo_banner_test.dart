@@ -85,7 +85,7 @@ void main() {
     expect(store.history.shownTotal('promo-1'), 1);
   });
 
-  testWidgets('the close button closes without opening anything, and it will not show again today', (tester) async {
+  testWidgets('the close button closes without opening anything, and it shows again on the next call', (tester) async {
     await pumpApp(tester);
     late PromoOutcome first, second;
     await tester.runAsync(() async {
@@ -95,13 +95,40 @@ void main() {
       await tester.tap(find.bySemanticsLabel('닫기'));
       await tester.pumpAndSettle();
       first = await future;
-      second = await show(tester);
+      final again = show(tester);
+      await waitForSheet(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('닫기'));
+      await tester.pumpAndSettle();
+      second = await again;
     });
     expect(first, PromoOutcome.closed);
+    expect(second, PromoOutcome.closed);
     expect(opened, isEmpty);
-    expect(events, ['shown:promo-1', 'closed:promo-1']);
-    expect(second, PromoOutcome.nothingToShow);
+    expect(events, ['shown:promo-1', 'closed:promo-1', 'shown:promo-1', 'closed:promo-1']);
+    expect(store.history.shownTotal('promo-1'), 2);
   });
+
+  for (final (where, spot) in [('above', const Offset(400, 20)), ('beside', const Offset(20, 580))]) {
+    testWidgets('tapping the dimmed area $where the banner closes it', (tester) async {
+      await pumpApp(tester);
+      late PromoOutcome outcome;
+      await tester.runAsync(() async {
+        final future = show(tester);
+        await waitForSheet(tester);
+        await tester.pumpAndSettle();
+        // 탭한 곳이 배너(흰 시트) 바깥인지 먼저 확인한다.
+        final card = tester.getRect(find.descendant(of: find.byType(PromoSheet), matching: find.byType(Material)));
+        expect(card.contains(spot), isFalse);
+        await tester.tapAt(spot);
+        await tester.pumpAndSettle();
+        expect(find.byType(PromoSheet), findsNothing);
+        outcome = await future;
+      });
+      expect(outcome, PromoOutcome.closed);
+      expect(opened, isEmpty);
+    });
+  }
 
   testWidgets('quietly does nothing when offline, broken, or the image fails', (tester) async {
     await pumpApp(tester);

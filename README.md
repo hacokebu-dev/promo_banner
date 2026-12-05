@@ -39,7 +39,7 @@ hacokebu.com에 올린 `promo.json`을 읽어, 여러 앱에 **자체 홍보 배
      promo_banner:
        git:
          url: https://github.com/hacokebu-dev/promo_banner.git
-         ref: v0.2.0   # 태그로 고정한다
+         ref: v0.2.1   # 태그로 고정한다
    ```
 
 2. 첫 화면이 뜬 뒤 한 번 부른다. 온보딩·광고 동의(UMP·ATT)·평점 요청 같은 다른 창과 겹치지 않는 시점이어야 한다.
@@ -68,10 +68,10 @@ hacokebu.com에 올린 `promo.json`을 읽어, 여러 앱에 **자체 홍보 배
 동작:
 
 - 오프라인, 3초 안에 응답 없음, 형식 오류, 이미지 실패면 아무것도 하지 않는다. 앱에 오류를 내지 않는다.
-- 이미지를 다 받은 뒤에만 띄운다. 한 배너는 한 기기에 하루 1번까지.
+- 이미지를 다 받은 뒤에만 띄운다. 하루 횟수 제한은 없다. 사용자가 숨기지 않았으면 부를 때마다 뜬다.
 - 결과는 `PromoOutcome`으로 돌려준다: `tapped`, `closed`, `dismissed`, `nothingToShow`, `noManifest`, `imageFailed`, `skipped`, `busy`.
 - 분석 이벤트: `shown`, `tapped`, `closed`, `dismissed_today`, `dismissed_week`, `link_failed`.
-- 기록(그날 본 횟수·숨김 기한)은 기기의 SharedPreferences `promo_banner.history.v1`에 남는다. 사용자를 식별하는 정보는 없다.
+- 기록(본 횟수·숨김 기한)은 기기의 SharedPreferences `promo_banner.history.v1`에 남는다. 사용자를 식별하는 정보는 없다.
 
 ## promo.json 형식 (2판)
 
@@ -152,4 +152,4 @@ flutter analyze
 cd example && flutter run   # 시트 모양 미리보기, 라이브·초안 받아 보기
 ```
 
-변경을 배포할 때는 `pubspec.yaml`의 `version`을 올리고 같은 이름의 태그(`v0.2.0`)를 push한다. 각 앱은 `ref`만 바꾸면 된다.
+변경을 배포할 때는 `pubspec.yaml`의 `version`을 올리고 같은 이름의 태그(`v0.2.1`)를 push한다. 각 앱은 `ref`만 바꾸면 된다.

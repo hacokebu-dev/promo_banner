@@ -52,11 +52,12 @@ void main() {
     expect(pick(m, now: DateTime(2027, 1, 1)), isNull);
   });
 
-  test('shows at most once a day', () {
+  test('has no daily limit: a banner already shown today is picked again', () {
     final m = manifest(banner('a'));
-    final h = PromoHistory()..recordShown('a', DateTime(2026, 12, 15, 9));
-    expect(pick(m, now: DateTime(2026, 12, 15, 23), h: h), isNull);
-    expect(pick(m, now: DateTime(2026, 12, 16, 0, 1), h: h), isNotNull);
+    final h = PromoHistory()
+      ..recordShown('a', DateTime(2026, 12, 15, 9))
+      ..recordShown('a', DateTime(2026, 12, 15, 10));
+    expect(pick(m, now: DateTime(2026, 12, 15, 23), h: h), isNotNull);
   });
 
   test('hidden banners are skipped: one day until midnight, a week through the 7th day', () {
