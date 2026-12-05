@@ -7,6 +7,8 @@ hacokebu.com에 올린 `promo.json`을 읽어, 여러 앱에 **자체 홍보 배
 - 배너 내용은 홈페이지(`hckb-website` 저장소의 `public/promo/`)에서 관리 페이지로 고친다. 앱을 다시 내지 않고 바꾸거나 끌 수 있다.
 - 이 저장소는 코드만 보관한다. 호스팅하지 않는다. 각 앱이 빌드할 때 가져다 쓴다.
 
+**운영 방법(배너 올리기, 다른 앱에 넣기, 안 뜰 때 확인할 것)은 [MANUAL.md](MANUAL.md)에 있다.**
+
 ```
 [hacokebu.com/promo/]  ← promo.json(라이브), draft.json(초안), images/ (hckb-website 저장소, GitHub Pages)
         ↑ 앱 실행 중에 받아 감
