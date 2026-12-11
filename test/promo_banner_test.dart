@@ -109,6 +109,45 @@ void main() {
     expect(store.history.shownTotal('promo-1'), 2);
   });
 
+  for (final dismissLabel in <String?>[null, '오늘 그만 보기']) {
+    testWidgets('the landscape image fills the sheet width with dismissLabel=$dismissLabel', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.padding = const FakeViewPadding(left: 47, right: 47, bottom: 21);
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+
+      final result = showPromoSheet(
+        ctx,
+        image: MemoryImage(_png),
+        aspectRatio: 1.5,
+        semanticLabel: '홍보 배너',
+        closeLabel: '닫기',
+        dismissLabel: dismissLabel,
+      );
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(PromoSheet);
+      final card = tester.getRect(find.descendant(of: sheet, matching: find.byType(Material)));
+      final image = tester.getRect(find.descendant(of: sheet, matching: find.byType(Image)));
+      expect(card.bottomCenter, const Offset(422, 390));
+      expect(card.height, closeTo(390 * 0.8, 0.01));
+      expect(image.left, card.left);
+      expect(image.right, card.right);
+      expect(image.width / image.height, closeTo(1.5, 0.01));
+      expect(find.byIcon(Icons.close_rounded), findsNothing);
+      final close = find.text('닫기');
+      expect(tester.getTopLeft(close).dy, greaterThan(image.bottom));
+      if (dismissLabel != null) {
+        expect(tester.getTopLeft(find.text(dismissLabel)).dy, greaterThan(image.bottom));
+      }
+
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(await result, PromoSheetResult.closed);
+    });
+  }
+
   for (final (where, spot) in [('above', const Offset(400, 20)), ('beside', const Offset(20, 580))]) {
     testWidgets('tapping the dimmed area $where the banner closes it', (tester) async {
       await pumpApp(tester);

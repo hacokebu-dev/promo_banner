@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// 시트가 닫힌 이유.
@@ -7,8 +9,7 @@ enum PromoSheetResult { tapped, closed, dismissed }
 /// 이미지를 누르면 [PromoSheetResult.tapped], 닫기·바깥 탭·아래로 쓸어내리기는 [PromoSheetResult.closed],
 /// [dismissLabel] 버튼("오늘 그만 보기" 등)은 [PromoSheetResult.dismissed].
 ///
-/// [dismissLabel]이 있으면 이미지 아래에 `[dismissLabel]  |  [closeLabel]` 글자 버튼 줄을 두고 이미지 위 ✕는 없앤다.
-/// 없으면 이미지 오른쪽 위 ✕로 닫는다.
+/// [closeLabel] 버튼은 이미지 아래 오른쪽에 둔다. [dismissLabel]이 있으면 왼쪽에 함께 표시한다.
 Future<PromoSheetResult> showPromoSheet(
   BuildContext context, {
   required ImageProvider image,
@@ -87,79 +88,65 @@ class PromoSheet extends StatelessWidget {
   }
 
   Widget _card(bool dark, MediaQueryData media, Color strong, Color subtle) {
-    return Material(
-      color: dark ? const Color(0xFF16181C) : Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 이미지는 시트 폭을 꽉 채운다(위 모서리는 시트의 둥근 모서리로 잘린다). 손잡이는 두지 않는다.
-          Flexible(
-            child: Stack(
+    final footerPadding = EdgeInsets.fromLTRB(16, 2, 16, 2 + media.padding.bottom);
+    final actionHeight = math.max(44.0, media.textScaler.scale(_TextAction.fontSize) * 1.5);
+    final footerHeight = actionHeight + footerPadding.vertical;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 버튼 줄과 하단 안전 영역을 뺀 높이에 이미지가 들어오도록 폭을 정한다.
+        final imageMaxHeight = math.max(0.0, constraints.maxHeight - footerHeight);
+        final width = math.min(constraints.maxWidth, imageMaxHeight * aspectRatio);
+
+        return SizedBox(
+          width: width,
+          child: Material(
+            color: dark ? const Color(0xFF16181C) : Colors.white,
+            clipBehavior: Clip.antiAlias,
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  button: true,
-                  label: semanticLabel,
-                  child: GestureDetector(
-                    onTap: onTap,
-                    child: AspectRatio(
-                      aspectRatio: aspectRatio,
+                AspectRatio(
+                  aspectRatio: aspectRatio,
+                  child: Semantics(
+                    button: true,
+                    label: semanticLabel,
+                    child: GestureDetector(
+                      onTap: onTap,
                       child: Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
                     ),
                   ),
                 ),
-                if (dismissLabel == null)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Semantics(
-                      button: true,
-                      label: closeLabel,
-                      child: GestureDetector(
-                        onTap: onClose,
-                        behavior: HitTestBehavior.opaque,
-                        // 눈에 보이는 원은 작게, 누를 수 있는 영역은 44pt로.
-                        child: SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Center(
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
-                              child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
-                            ),
-                          ),
-                        ),
-                      ),
+                SizedBox(
+                  height: math.min(footerHeight, constraints.maxHeight),
+                  child: Padding(
+                    padding: footerPadding,
+                    child: Row(
+                      mainAxisAlignment: dismissLabel == null ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (dismissLabel != null)
+                          Flexible(child: _TextAction(label: dismissLabel!, onTap: onDismiss ?? onClose, color: subtle)),
+                        Flexible(child: _TextAction(label: closeLabel, onTap: onClose, color: strong, bold: true)),
+                      ],
                     ),
                   ),
+                ),
               ],
             ),
           ),
-          if (dismissLabel != null)
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 2, 16, 2 + media.padding.bottom),
-              child: Row(
-                children: [
-                  _TextAction(label: dismissLabel!, onTap: onDismiss ?? onClose, color: subtle),
-                  const Spacer(),
-                  _TextAction(label: closeLabel, onTap: onClose, color: strong, bold: true),
-                ],
-              ),
-            )
-          else
-            SizedBox(height: media.padding.bottom),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-/// 시트 아래쪽 글자 버튼. 누를 수 있는 높이는 44pt.
+/// 시트 아래쪽 글자 버튼. 기본 터치 영역은 최소 44pt.
 class _TextAction extends StatelessWidget {
   const _TextAction({required this.label, required this.onTap, required this.color, this.bold = false});
+
+  static const fontSize = 14.0;
 
   final String label;
   final VoidCallback onTap;
@@ -181,7 +168,9 @@ class _TextAction extends StatelessWidget {
             widthFactor: 1,
             child: Text(
               label,
-              style: TextStyle(fontSize: 14, color: color, fontWeight: bold ? FontWeight.w600 : FontWeight.w400),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: fontSize, color: color, fontWeight: bold ? FontWeight.w600 : FontWeight.w400),
             ),
           ),
         ),
