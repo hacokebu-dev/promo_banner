@@ -39,7 +39,7 @@ hacokebu.com에 올린 `promo.json`을 읽어, 여러 앱에 **자체 홍보 배
      promo_banner:
        git:
          url: https://github.com/hacokebu-dev/promo_banner.git
-         ref: v0.2.1   # 태그로 고정한다
+         ref: v0.2.2   # 태그로 고정한다
    ```
 
 2. 첫 화면이 뜬 뒤 한 번 부른다. 온보딩·광고 동의(UMP·ATT)·평점 요청 같은 다른 창과 겹치지 않는 시점이어야 한다.
@@ -153,4 +153,4 @@ flutter analyze
 cd example && flutter run   # 시트 모양 미리보기, 라이브·초안 받아 보기
 ```
 
-변경을 배포할 때는 `pubspec.yaml`의 `version`을 올리고 같은 이름의 태그(`v0.2.1`)를 push한다. 각 앱은 `ref`만 바꾸면 된다.
+변경을 배포할 때는 `pubspec.yaml`의 `version`을 올리고 같은 이름의 태그(`v0.2.2`)를 push한다. 각 앱은 `ref`만 바꾸면 된다.

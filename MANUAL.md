@@ -149,7 +149,7 @@ Claude는 `promo_banner`의 README "새 앱에 붙이기"를 따라 작업한다
      promo_banner:
        git:
          url: https://github.com/hacokebu-dev/promo_banner.git
-         ref: v0.2.1
+         ref: v0.2.2
    ```
 
 2. 홈 화면이 뜬 뒤 한 번 부른다. 온보딩, 광고 동의(UMP·ATT), 평점 요청 창이 떠 있을 때는 부르지 않는다.
